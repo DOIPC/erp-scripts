@@ -66,7 +66,7 @@ echo "  支持: PostgreSQL / MySQL / SQL Server"
 echo "========================================="
 
 # ---- 1. 创建网络 ----
-echo -e "${YELLOW}[1/10] 创建 Docker 网络: ${NETWORK} ...${NC}"
+echo -e "${YELLOW}[1/12] 创建 Docker 网络: ${NETWORK} ...${NC}"
 if docker network inspect ${NETWORK} >/dev/null 2>&1; then
     echo -e "  ℹ️  网络 ${NETWORK} 已存在，跳过创建"
 else
@@ -75,7 +75,7 @@ else
 fi
 
 # ---- 2. 选择数据库类型 ----
-echo -e "${YELLOW}[2/10] 请选择要部署的数据库类型（30秒内无输入默认选择 PostgreSQL）${NC}"
+echo -e "${YELLOW}[2/12] 请选择要部署的数据库类型（30秒内无输入默认选择 PostgreSQL）${NC}"
 echo "  1) PostgreSQL (默认)"
 echo "  2) MySQL/MariaDB"
 echo "  3) SQL Server"
@@ -146,7 +146,7 @@ esac
 echo -e "  ${GREEN}✅ 选择数据库: ${DB_TYPE} (容器: ${DB_CONTAINER})${NC}"
 
 # ---- 3. 询问是否删除原有数据 ----
-echo -e "${YELLOW}[3/10] 是否删除原有数据库数据？${NC}"
+echo -e "${YELLOW}[3/12] 是否删除原有数据库数据？${NC}"
 echo "  ⚠️  若选择删除，将清除数据卷目录 ${DB_VOLUME_HOST} 中的所有数据，且不可恢复。"
 echo "  默认保留（不删除），30秒内无输入自动保留。"
 read -t 30 -p "是否删除数据? [y/N]: " DELETE_INPUT || true
@@ -170,7 +170,7 @@ else
 fi
 
 # ---- 4. 清理旧数据库容器及数据卷 ----
-echo -e "${YELLOW}[4/10] 清理旧的 ${DB_CONTAINER} 容器及数据卷...${NC}"
+echo -e "${YELLOW}[4/12] 清理旧的 ${DB_CONTAINER} 容器及数据卷...${NC}"
 OLD_DB=$(docker ps -a -q -f name=^${DB_CONTAINER}$)
 if [ -n "$OLD_DB" ]; then
     echo "  → 发现旧容器 (ID: ${OLD_DB})，正在停止并删除..."
@@ -209,12 +209,12 @@ else
 fi
 
 # ---- 5. 创建数据目录 ----
-echo -e "${YELLOW}[5/10] 创建数据库数据目录...${NC}"
+echo -e "${YELLOW}[5/12] 创建数据库数据目录...${NC}"
 mkdir -p "${DB_VOLUME_HOST}"
 echo -e "  ${GREEN}✅ 数据目录已准备: ${DB_VOLUME_HOST}${NC}"
 
 # ---- 6. 启动数据库容器 ----
-echo -e "${YELLOW}[6/10] 启动 ${DB_CONTAINER} 容器...${NC}"
+echo -e "${YELLOW}[6/12] 启动 ${DB_CONTAINER} 容器...${NC}"
 docker run --name ${DB_CONTAINER} \
     --network ${NETWORK} \
     "${DB_ENV[@]}" \
@@ -224,7 +224,7 @@ docker run --name ${DB_CONTAINER} \
 echo -e "  ${GREEN}✅ ${DB_CONTAINER} 已启动（端口: ${DB_PORT_HOST}）${NC}"
 
 # ---- 7. 等待数据库就绪 ----
-echo -e "  ⏳ 等待数据库就绪..."
+echo -e "${YELLOW}[7/12] ⏳ 等待数据库就绪...${NC}"
 case $DB_TYPE in
     postgres)
         for i in {1..30}; do
@@ -255,9 +255,9 @@ case $DB_TYPE in
         ;;
 esac
 
-# ---- 7.5 如果是 MySQL 分支，询问是否安装 phpMyAdmin ----
+# ---- 8. 如果是 MySQL 分支，询问是否安装 phpMyAdmin ----
 if [ "$DB_TYPE" = "mysql" ]; then
-    echo -e "${YELLOW}[7.5/10] 是否安装 phpMyAdmin 管理界面？${NC}"
+    echo -e "${YELLOW}[8/12] 是否安装 phpMyAdmin 管理界面？${NC}"
     echo "  默认不安装，30秒内无输入自动跳过。"
     read -t 30 -p "是否安装 phpMyAdmin? [y/N]: " PMA_INPUT || true
 
@@ -301,8 +301,8 @@ if [ "$DB_TYPE" = "mysql" ]; then
     fi
 fi
 
-# ---- 8. 清理旧 WebAPI 容器 ----
-echo -e "${YELLOW}[8/10] 清理旧的 WebAPI 容器...${NC}"
+# ---- 9. 清理旧 WebAPI 容器 ----
+echo -e "${YELLOW}[9/12] 清理旧的 WebAPI 容器...${NC}"
 OLD_API=$(docker ps -a -q -f name=^${API_CONTAINER}$)
 if [ -n "$OLD_API" ]; then
     echo "  → 发现旧容器 (ID: ${OLD_API})，正在停止并删除..."
@@ -313,8 +313,8 @@ else
     echo -e "  ℹ️  未找到名为 ${API_CONTAINER} 的容器"
 fi
 
-# ---- 9. 选择镜像源并拉取最新 WebAPI 镜像 ----
-echo -e "${YELLOW}[9/10] 请选择 WebAPI 镜像源（30秒内无输入默认使用官方源）${NC}"
+# ---- 10. 选择镜像源 ----
+echo -e "${YELLOW}[10/12] 请选择 WebAPI 镜像源（30秒内无输入默认使用官方源）${NC}"
 echo "  1) 官方源 (Docker Hub) (默认)"
 echo "     ${API_IMAGE_OFFICIAL}"
 echo "  2) 阿里云源"
@@ -353,13 +353,14 @@ case $IMAGE_SOURCE_CHOICE in
         ;;
 esac
 
-echo -e "${YELLOW}[9/10] 拉取最新 WebAPI 镜像: ${API_IMAGE} ...${NC}"
+# ---- 11. 拉取最新 WebAPI 镜像 ----
+echo -e "${YELLOW}[11/12] 拉取最新 WebAPI 镜像: ${API_IMAGE} ...${NC}"
 docker pull ${API_IMAGE}
 echo -e "  ${GREEN}✅ WebAPI 镜像拉取完成${NC}"
 docker image prune -f
 
-# ---- 10. 准备上传目录并启动 WebAPI ----
-echo -e "${YELLOW}[10/10] 准备宿主机上传目录并启动 WebAPI...${NC}"
+# ---- 12. 准备上传目录并启动 WebAPI ----
+echo -e "${YELLOW}[12/12] 准备宿主机上传目录并启动 WebAPI...${NC}"
 mkdir -p "${UPLOAD_HOST_DIR}"
 chmod 755 "${UPLOAD_HOST_DIR}"
 echo -e "  ${GREEN}✅ 目录权限已设置（755）${NC}"

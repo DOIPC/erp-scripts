@@ -109,7 +109,7 @@ Write-Host "  支持: PostgreSQL / MySQL / SQL Server"
 Write-Host "========================================="
 
 # ---- 1. 创建网络 ----
-Write-ColorOutput Yellow "[1/10] 创建 Docker 网络: $NETWORK ..."
+Write-ColorOutput Yellow "[1/12] 创建 Docker 网络: $NETWORK ..."
 $networkExists = docker network inspect $NETWORK 2>$null
 if ($LASTEXITCODE -eq 0) {
     Write-ColorOutput Yellow "  ℹ️  网络 $NETWORK 已存在，跳过创建"
@@ -119,7 +119,7 @@ if ($LASTEXITCODE -eq 0) {
 }
 
 # ---- 2. 选择数据库类型 ----
-Write-ColorOutput Yellow "[2/10] 请选择要部署的数据库类型（30秒内无输入默认选择 PostgreSQL）"
+Write-ColorOutput Yellow "[2/12] 请选择要部署的数据库类型（30秒内无输入默认选择 PostgreSQL）"
 Write-Host "  1) PostgreSQL (默认)"
 Write-Host "  2) MySQL/MariaDB"
 Write-Host "  3) SQL Server"
@@ -201,7 +201,7 @@ switch ($choice) {
 Write-ColorOutput Green "✅ 选择数据库: $DB_TYPE (容器: $DB_CONTAINER)"
 
 # ---- 3. 询问是否删除原有数据 ----
-Write-ColorOutput Yellow "[3/10] 是否删除原有数据库数据？"
+Write-ColorOutput Yellow "[3/12] 是否删除原有数据库数据？"
 Write-Host "  ⚠️  若选择删除，将清除数据卷目录 $DB_VOLUME_HOST 中的所有数据，且不可恢复。"
 Write-Host "  默认保留（不删除），30秒内无输入自动保留。"
 Write-Host "  [提示] 请输入 Y (删除) 或 N (保留) 后按回车确认。"
@@ -221,7 +221,7 @@ if ($DELETE_DATA) {
 }
 
 # ---- 4. 清理旧数据库容器及数据卷 ----
-Write-ColorOutput Yellow "[4/10] 清理旧的 $DB_CONTAINER 容器及数据卷..."
+Write-ColorOutput Yellow "[4/12] 清理旧的 $DB_CONTAINER 容器及数据卷..."
 $oldDb = docker ps -a -q -f "name=^${DB_CONTAINER}$"
 if ($oldDb) {
     Write-Host "  → 发现旧容器 (ID: $oldDb)，正在停止并删除..."
@@ -250,12 +250,12 @@ if ($DELETE_DATA) {
 }
 
 # ---- 5. 创建数据目录 ----
-Write-ColorOutput Yellow "[5/10] 创建数据库数据目录..."
+Write-ColorOutput Yellow "[5/12] 创建数据库数据目录..."
 New-Item -ItemType Directory -Force -Path $DB_VOLUME_HOST | Out-Null
 Write-ColorOutput Green "  ✅ 数据目录已准备: $DB_VOLUME_HOST"
 
 # ---- 6. 启动数据库容器 ----
-Write-ColorOutput Yellow "[6/10] 启动 $DB_CONTAINER 容器..."
+Write-ColorOutput Yellow "[6/12] 启动 $DB_CONTAINER 容器..."
 $dockerVolumePath = $DB_VOLUME_HOST -replace '\\', '/'
 $dockerArgs = @(
     "run", "--name", $DB_CONTAINER,
@@ -277,7 +277,7 @@ if ($running -ne "true") {
 }
 
 # ---- 7. 等待数据库就绪 ----
-Write-Host "  ⏳ 等待数据库就绪..."
+Write-Host "[7/12] ⏳ 等待数据库就绪..."
 switch ($DB_TYPE) {
     "postgres" {
         $readyFlag = $false
@@ -332,10 +332,10 @@ switch ($DB_TYPE) {
     }
 }
 
-# ---- 7.5 如果是 MySQL 分支，询问是否安装 phpMyAdmin ----
+# ---- 8. 如果是 MySQL 分支，询问是否安装 phpMyAdmin ----
 $PMA_INSTALLED = $false
 if ($DB_TYPE -eq "mysql") {
-    Write-ColorOutput Yellow "[7.5/10] 是否安装 phpMyAdmin 管理界面？"
+    Write-ColorOutput Yellow "[8/12] 是否安装 phpMyAdmin 管理界面？"
     Write-Host "  默认不安装，30秒内无输入自动跳过。"
     Write-Host "  [提示] 请输入 Y (安装) 或 N (跳过) 后按回车确认。"
     $pmaInput = Read-HostWithTimeout -Prompt "是否安装 phpMyAdmin? [y/N]: " -TimeoutSeconds 30 -DefaultValue "N"
@@ -377,8 +377,8 @@ if ($DB_TYPE -eq "mysql") {
     }
 }
 
-# ---- 8. 清理旧 WebAPI 容器 ----
-Write-ColorOutput Yellow "[8/10] 清理旧的 WebAPI 容器..."
+# ---- 9. 清理旧 WebAPI 容器 ----
+Write-ColorOutput Yellow "[9/12] 清理旧的 WebAPI 容器..."
 $oldApi = docker ps -a -q -f "name=^${API_CONTAINER}$"
 if ($oldApi) {
     Write-Host "  → 发现旧容器 (ID: $oldApi)，正在停止并删除..."
@@ -389,8 +389,8 @@ if ($oldApi) {
     Write-ColorOutput Yellow "  ℹ️  未找到名为 $API_CONTAINER 的容器"
 }
 
-# ---- 9. 选择镜像源并拉取最新 WebAPI 镜像 ----
-Write-ColorOutput Yellow "[9/10] 请选择 WebAPI 镜像源（30秒内无输入默认使用官方源）"
+# ---- 10. 选择镜像源 ----
+Write-ColorOutput Yellow "[10/12] 请选择 WebAPI 镜像源（30秒内无输入默认使用官方源）"
 Write-Host "  1) 官方源 (Docker Hub) (默认)"
 Write-Host "     $API_IMAGE_OFFICIAL"
 Write-Host "  2) 阿里云源"
@@ -433,14 +433,14 @@ switch ($imageSourceChoice) {
     }
 }
 
-# ---- 9. 拉取最新 WebAPI 镜像 ----
-Write-ColorOutput Yellow "[9/10] 拉取最新 WebAPI 镜像: $API_IMAGE ..."
+# ---- 11. 拉取最新 WebAPI 镜像 ----
+Write-ColorOutput Yellow "[11/12] 拉取最新 WebAPI 镜像: $API_IMAGE ..."
 docker pull $API_IMAGE
 Write-ColorOutput Green "  ✅ WebAPI 镜像拉取完成"
 docker image prune -f
 
-# ---- 10. 准备上传目录并启动 WebAPI ----
-Write-ColorOutput Yellow "[10/10] 准备宿主机上传目录并启动 WebAPI..."
+# ---- 12. 准备上传目录并启动 WebAPI ----
+Write-ColorOutput Yellow "[12/12] 准备宿主机上传目录并启动 WebAPI..."
 New-Item -ItemType Directory -Force -Path $UPLOAD_HOST_DIR | Out-Null
 Write-ColorOutput Green "  ✅ 目录已创建: $UPLOAD_HOST_DIR"
 
